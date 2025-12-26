@@ -16,6 +16,8 @@ export interface ChartState {
   squares: SquareData[]
   sources: DealSource[]
   showLabels: boolean
+  gap: number
+  gridBg: string
 }
 
 // Brand colors

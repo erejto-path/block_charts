@@ -8,6 +8,8 @@ interface GridProps {
   squares: SquareData[]
   selectedSquares: Set<string>
   showLabels: boolean
+  gap: number
+  gridBg: string
   onSelect: (id: string, addToSelection: boolean) => void
   onSelectRange: (startId: string, endId: string) => void
   onLabelChange: (id: string, label: string) => void
@@ -19,6 +21,8 @@ export function Grid({
   squares,
   selectedSquares,
   showLabels,
+  gap,
+  gridBg,
   onSelect,
   onSelectRange,
   onLabelChange,
@@ -52,10 +56,13 @@ export function Grid({
   return (
     <div
       ref={gridRef}
-      className="inline-grid gap-0.5 bg-gray-300 p-0.5 select-none"
+      className="inline-grid select-none"
       style={{
         gridTemplateColumns: `repeat(${cols}, 2.5rem)`,
         gridTemplateRows: `repeat(${rows}, 2.5rem)`,
+        gap: `${gap}px`,
+        padding: `${gap}px`,
+        backgroundColor: gridBg,
       }}
     >
       {squares.map((square) => (

@@ -20,6 +20,8 @@ export function useChartState(initialRows = 10, initialCols = 10) {
     squares: createEmptyGrid(initialRows, initialCols),
     sources: DEFAULT_SOURCES,
     showLabels: true,
+    gap: 2,
+    gridBg: '#D1D5DB',
   })
 
   const [selectedSquares, setSelectedSquares] = useState<Set<string>>(new Set())
@@ -98,6 +100,14 @@ export function useChartState(initialRows = 10, initialCols = 10) {
     setState(prev => ({ ...prev, showLabels: !prev.showLabels }))
   }, [])
 
+  const setGap = useCallback((gap: number) => {
+    setState(prev => ({ ...prev, gap }))
+  }, [])
+
+  const setGridBg = useCallback((gridBg: string) => {
+    setState(prev => ({ ...prev, gridBg }))
+  }, [])
+
   const updateSource = useCallback((id: string, updates: Partial<DealSource>) => {
     setState(prev => ({
       ...prev,
@@ -140,6 +150,47 @@ export function useChartState(initialRows = 10, initialCols = 10) {
     setSelectedSquares(new Set())
   }, [state.rows, state.cols, state.sources])
 
+  const updateFromCounts = useCallback((counts: Record<string, number>, showCountOnLast = false) => {
+    const newSquares = createEmptyGrid(state.rows, state.cols)
+    const totalSquares = state.rows * state.cols
+
+    // Helper to convert sequential index to snake pattern grid position
+    // Fills from bottom-left, zigzagging: left→right on even rows (from bottom), right→left on odd rows
+    const getSnakePosition = (idx: number): number => {
+      const rowFromBottom = Math.floor(idx / state.cols)
+      const colInRow = idx % state.cols
+      const actualRow = state.rows - 1 - rowFromBottom
+
+      // Even rows from bottom go left→right, odd rows go right→left
+      const actualCol = rowFromBottom % 2 === 0 ? colInRow : state.cols - 1 - colInRow
+
+      return actualRow * state.cols + actualCol
+    }
+
+    let filledCount = 0
+
+    // Fill squares in order of sources, using snake pattern
+    for (const source of state.sources) {
+      const count = counts[source.id] || 0
+      const startFilled = filledCount
+
+      for (let i = 0; i < count && filledCount < totalSquares; i++) {
+        const actualIdx = getSnakePosition(filledCount)
+        newSquares[actualIdx].color = source.color
+        filledCount++
+      }
+
+      // Add count label to last square of this source
+      if (showCountOnLast && count > 0 && startFilled < totalSquares) {
+        const lastFilledIdx = Math.min(startFilled + count - 1, totalSquares - 1)
+        const actualIdx = getSnakePosition(lastFilledIdx)
+        newSquares[actualIdx].label = String(count)
+      }
+    }
+
+    setState(prev => ({ ...prev, squares: newSquares }))
+  }, [state.rows, state.cols, state.sources])
+
   const clearGrid = useCallback(() => {
     setState(prev => ({
       ...prev,
@@ -158,10 +209,13 @@ export function useChartState(initialRows = 10, initialCols = 10) {
     applyColorToSelected,
     setSquareLabel,
     toggleShowLabels,
+    setGap,
+    setGridBg,
     updateSource,
     addSource,
     removeSource,
     importData,
+    updateFromCounts,
     clearGrid,
   }
 }

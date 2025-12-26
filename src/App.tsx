@@ -4,6 +4,7 @@ import { ColorPalette } from './components/ColorPalette'
 import { Legend } from './components/Legend'
 import { Toolbar } from './components/Toolbar'
 import { ImportModal } from './components/ImportModal'
+import { DealInput } from './components/DealInput'
 import { useChartState } from './hooks/useChartState'
 import { exportToPng, exportToSvg, copyToClipboard } from './utils/export'
 
@@ -18,12 +19,25 @@ function App() {
     applyColorToSelected,
     setSquareLabel,
     toggleShowLabels,
+    setGap,
+    setGridBg,
     updateSource,
     addSource,
     removeSource,
     importData,
+    updateFromCounts,
     clearGrid,
   } = useChartState()
+
+  const getExportFilename = (ext: string) => {
+    const now = new Date()
+    const yy = String(now.getFullYear()).slice(-2)
+    const mm = String(now.getMonth() + 1).padStart(2, '0')
+    const dd = String(now.getDate()).padStart(2, '0')
+    const hh = String(now.getHours()).padStart(2, '0')
+    const min = String(now.getMinutes()).padStart(2, '0')
+    return `${yy}-${mm}-${dd} - ${hh}.${min} - Deal Chart.${ext}`
+  }
 
   const [showImportModal, setShowImportModal] = useState(false)
   const [exportStatus, setExportStatus] = useState<string | null>(null)
@@ -33,7 +47,7 @@ function App() {
     if (!chartRef.current) return
     try {
       setExportStatus('Exporting PNG...')
-      await exportToPng(chartRef.current, 'deal-chart.png')
+      await exportToPng(chartRef.current, getExportFilename('png'))
       setExportStatus('PNG exported!')
     } catch {
       setExportStatus('Export failed')
@@ -45,7 +59,7 @@ function App() {
     if (!chartRef.current) return
     try {
       setExportStatus('Exporting SVG...')
-      await exportToSvg(chartRef.current, 'deal-chart.svg')
+      await exportToSvg(chartRef.current, getExportFilename('svg'))
       setExportStatus('SVG exported!')
     } catch {
       setExportStatus('Export failed')
@@ -81,7 +95,11 @@ function App() {
           rows={state.rows}
           cols={state.cols}
           showLabels={state.showLabels}
+          gap={state.gap}
+          gridBg={state.gridBg}
           onSizeChange={setGridSize}
+          onGapChange={setGap}
+          onGridBgChange={setGridBg}
           onToggleLabels={toggleShowLabels}
           onClear={clearGrid}
           onImport={() => setShowImportModal(true)}
@@ -98,13 +116,12 @@ function App() {
 
         <div className="flex gap-6 items-start">
           <div className="space-y-4">
-            <div className="color-palette">
-              <ColorPalette
-                sources={state.sources}
-                selectedCount={selectedSquares.size}
-                onApplyColor={applyColorToSelected}
-              />
-            </div>
+            <DealInput
+              sources={state.sources}
+              rows={state.rows}
+              cols={state.cols}
+              onUpdate={updateFromCounts}
+            />
 
             <Legend
               sources={state.sources}
@@ -112,6 +129,14 @@ function App() {
               onAddSource={addSource}
               onRemoveSource={removeSource}
             />
+
+            <div className="color-palette">
+              <ColorPalette
+                sources={state.sources}
+                selectedCount={selectedSquares.size}
+                onApplyColor={applyColorToSelected}
+              />
+            </div>
           </div>
 
           <div
@@ -124,6 +149,8 @@ function App() {
               squares={state.squares}
               selectedSquares={selectedSquares}
               showLabels={state.showLabels}
+              gap={state.gap}
+              gridBg={state.gridBg}
               onSelect={toggleSquareSelection}
               onSelectRange={selectRange}
               onLabelChange={setSquareLabel}
